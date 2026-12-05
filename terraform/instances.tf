@@ -26,10 +26,7 @@ resource "yandex_compute_instance" "build" {
   }
 
   metadata = {
-    user-data = templatefile("${path.module}/cloud-init.yaml", {
-      username = "yc-user"
-      ssh_key  = file(pathexpand(var.ssh_key_path))
-    })
+    ssh-keys = "yc-user:${file(pathexpand(var.ssh_key_path))}"
   }
 }
 
@@ -39,7 +36,7 @@ resource "yandex_compute_instance" "prod" {
   zone = var.zone
 
   resources {
-    cores  = 2
+    cores = 2
     memory = 2
   }
 
@@ -57,9 +54,6 @@ resource "yandex_compute_instance" "prod" {
   }
 
   metadata = {
-    user-data = templatefile("${path.module}/cloud-init.yaml", {
-      username = "yc-user"
-      ssh_key = file(pathexpand(var.ssh_key_path))
-    })
+    ssh-keys = "yc-user:${file(pathexpand(var.ssh_key_path))}"
   }
 }
