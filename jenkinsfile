@@ -20,7 +20,8 @@ pipeline {
                         terraform apply -auto-approve \
                           -var "service_account_key_file=${YC_SA_KEY_FILE}" \
                           -var "cloud_id=${YC_CLOUD_ID}" \
-                          -var "folder_id=${YC_FOLDER_ID}"
+                          -var "folder_id=${YC_FOLDER_ID}" \
+                          -var "ssh_key_path=${WORKSPACE}/ssh.pub"
                     '''
                 }
             }
