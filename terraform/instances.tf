@@ -34,7 +34,7 @@ resource "yandex_compute_instance" "build" {
 }
 
 resource "yandex_compute_instance" "prod" {
-  name = "prod-node"]
+  name = "prod-node"
   platform_id = "standard-v3"
   zone = var.zone
 
