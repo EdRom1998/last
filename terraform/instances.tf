@@ -16,7 +16,7 @@ resource "yandex_compute_instance" "build" {
     initialize_params {
       image_id = data.yandex_compute_image.ubuntu.id
       size = 10
-      type = "network-sdd"
+      type = "network-ssd"
     }
   }
 
@@ -47,7 +47,7 @@ resource "yandex_compute_instance" "prod" {
     initialize_params {
       image_id = data.yandex_compute_image.ubuntu.id
       size     = 10
-      type     = "network-sdd"
+      type     = "network-ssd"
     }
   }
 
