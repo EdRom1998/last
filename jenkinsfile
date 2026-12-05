@@ -2,9 +2,8 @@ pipeline {
     agent any
 
     environment {
-        TF_DIR    = "terraform"
-        ANS_DIR   = "ansible"
-        SSH_KEY   = "ssh"
+        TF_DIR  = "terraform"
+        ANS_DIR = "ansible"
     }
 
     stages {
@@ -13,8 +12,7 @@ pipeline {
                 withCredentials([
                     file(credentialsId: 'yandex-sa-key', variable: 'YC_SA_KEY_FILE'),
                     string(credentialsId: 'yandex-cloud-id', variable: 'YC_CLOUD_ID'),
-                    string(credentialsId: 'yandex-folder-id', variable: 'YC_FOLDER_ID'),
-                    file(credentialsId: 'ansible-ssh-key', variable: 'SSH_KEY_FILE')
+                    string(credentialsId: 'yandex-folder-id', variable: 'YC_FOLDER_ID')
                 ]) {
                     sh '''
                         cd ${TF_DIR}
@@ -23,10 +21,6 @@ pipeline {
                           -var "service_account_key_file=${YC_SA_KEY_FILE}" \
                           -var "cloud_id=${YC_CLOUD_ID}" \
                           -var "folder_id=${YC_FOLDER_ID}"
-                    '''
-                    sh '''
-                        cp "${SSH_KEY_FILE}" "${WORKSPACE}/${SSH_KEY}"
-                        chmod 600 "${WORKSPACE}/${SSH_KEY}"
                     '''
                 }
             }
@@ -57,17 +51,9 @@ EOF
             steps {
                 sh '''
                     cd ${ANS_DIR}
-                    ansible-playbook build-and-deploy.yml \
-                      --private-key "${WORKSPACE}/${SSH_KEY}" \
-                      -e "artifact_name=app.har"
+                    ansible-playbook build-and-deploy.yml
                 '''
             }
-        }
-    }
-
-    post {
-        always {
-            sh 'rm -f "${WORKSPACE}/${SSH_KEY}" || true'
         }
     }
 }
