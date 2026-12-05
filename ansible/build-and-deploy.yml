@@ -1,0 +1,89 @@
+---
+- name: Build Java application on build node
+  hosts: build
+  become: true
+  vars:
+    repo_url: "https://github.com/sivajavatechie/JenkinsWar.git"
+    workspace: "/opt/build-workspace"
+    artifact_name: "JenkinsWar.war"
+
+  tasks:
+    - name: Install git and maven
+      apt:
+        name:
+          - git
+          - maven
+        state: present
+        update_cache: true
+
+    - name: Clone repository
+      git:
+        repo: "{{ repo_url }}"
+        dest: "{{ workspace }}"
+        version: main
+        force: yes
+
+    - name: Build with Maven
+      shell: "mvn clean package -DskipTests"
+      args:
+        chdir: "{{ workspace }}"
+
+    - name: Copy artifact to jenkins-node
+      fetch:
+        src: "{{ workspace }}/target/{{ artifact_name }}"
+        dest: "/tmp/{{ artifact_name }}"
+        flat: yes
+
+- name: Deploy Java application to prod node
+  hosts: prod
+  become: true
+  vars:
+    app_dir: "/opt/java-app"
+    container_name: "java-app"
+    host_port: 8080
+    container_port: 8080
+    image_name: "java-app:latest"
+    artifact_name: "JenkinsWar.war"
+    artifact_local: "/tmp/{{ artifact_name }}"
+
+  tasks:
+    - name: Install Docker
+      apt:
+        name: docker.io
+        state: present
+        update_cache: true
+
+    - name: Start Docker
+      service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Create app directory
+      file:
+        path: "{{ app_dir }}"
+        state: directory
+
+    - name: Copy artifact to prod node
+      copy:
+        src: "{{ artifact_local }}"
+        dest: "{{ app_dir }}/app.war"
+
+    - name: Create Dockerfile
+      copy:
+        dest: "{{ app_dir }}/Dockerfile"
+        content: |
+          FROM tomcat:9-jdk11
+          RUN rm -rf /usr/local/tomcat/webapps/ROOT
+          COPY app.war /usr/local/tomcat/webapps/ROOT.war
+          EXPOSE {{ container_port }}
+
+    - name: Build image
+      shell: "docker build -t {{ image_name }} {{ app_dir }}"
+
+    - name: Remove old container
+      shell: "docker rm -f {{ container_name }}"
+      ignore_errors: true
+
+    - name: Run container
+      shell: "docker run -d --name {{ container_name }} -p {{ host_port }}:{{ container_port }} --restart unless-stopped {{ image_name }}"

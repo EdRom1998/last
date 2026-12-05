@@ -1,0 +1,73 @@
+pipeline {
+    agent any
+
+    environment {
+        TF_DIR    = "terraform"
+        ANS_DIR   = "ansible"
+        SSH_KEY   = "ssh"
+    }
+
+    stages {
+        stage('Terraform Provision') {
+            steps {
+                withCredentials([
+                    file(credentialsId: 'yandex-sa-key', variable: 'YC_SA_KEY_FILE'),
+                    string(credentialsId: 'yandex-cloud-id', variable: 'YC_CLOUD_ID'),
+                    string(credentialsId: 'yandex-folder-id', variable: 'YC_FOLDER_ID'),
+                    file(credentialsId: 'ansible-ssh-key', variable: 'SSH_KEY_FILE')
+                ]) {
+                    sh '''
+                        cd ${TF_DIR}
+                        terraform init
+                        terraform apply -auto-approve \
+                          -var "service_account_key_file=${YC_SA_KEY_FILE}" \
+                          -var "cloud_id=${YC_CLOUD_ID}" \
+                          -var "folder_id=${YC_FOLDER_ID}"
+                    '''
+                    sh '''
+                        cp "${SSH_KEY_FILE}" "${WORKSPACE}/${SSH_KEY}"
+                        chmod 600 "${WORKSPACE}/${SSH_KEY}"
+                    '''
+                }
+            }
+        }
+
+        stage('Generate Inventory') {
+            steps {
+                sh '''
+                    cd ${TF_DIR}
+                    BUILD_IP=$(terraform output -raw build_external_ip)
+                    PROD_IP=$(terraform output -raw prod_external_ip)
+                    cd ..
+
+                    cat > ${ANS_DIR}/inventory.ini <<EOF
+[build]
+build-node ansible_host=${BUILD_IP} ansible_user=yc-user
+
+[prod]
+prod-node ansible_host=${PROD_IP} ansible_user=yc-user
+EOF
+                    echo "=== inventory.ini ==="
+                    cat ${ANS_DIR}/inventory.ini
+                '''
+            }
+        }
+
+        stage('Build and Deploy') {
+            steps {
+                sh '''
+                    cd ${ANS_DIR}
+                    ansible-playbook build-and-deploy.yml \
+                      --private-key "${WORKSPACE}/${SSH_KEY}" \
+                      -e "artifact_name=app.har"
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            sh 'rm -f "${WORKSPACE}/${SSH_KEY}" || true'
+        }
+    }
+}
