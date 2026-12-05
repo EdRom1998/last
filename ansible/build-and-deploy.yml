@@ -20,7 +20,7 @@
       git:
         repo: "{{ repo_url }}"
         dest: "{{ workspace }}"
-        version: main
+        version: master
         force: yes
 
     - name: Build with Maven
