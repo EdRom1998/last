@@ -52,7 +52,8 @@ EOF
             steps {
                 sh '''
                     cd ${ANS_DIR}
-                    ansible-playbook build-and-deploy.yml
+                    ansible-playbook build-and-deploy.yml \
+                      --private-key "${WORKSPACE}/ssh"
                 '''
             }
         }
