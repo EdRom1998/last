@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        TF_DIR  = "terraform"
+        TF_DIR = "terraform"
         ANS_DIR = "ansible"
     }
 
@@ -51,6 +51,7 @@ EOF
         stage('Build and Deploy') {
             steps {
                 sh '''
+                    chmod 600 ${WORKSPACE}/ssh
                     cd ${ANS_DIR}
                     ansible-playbook build-and-deploy.yml \
                       --private-key "${WORKSPACE}/ssh"
