@@ -23,7 +23,6 @@ resource "yandex_compute_instance" "build" {
   network_interface {
     subnet_id = yandex_vpc_subnet.subnet.id
     nat = true
-    security_group_ids = [yandex_vpc_security_group.ssh_sg.id]
   }
 
   metadata = {
@@ -55,7 +54,6 @@ resource "yandex_compute_instance" "prod" {
   network_interface {
     subnet_id = yandex_vpc_subnet.subnet.id
     nat = true
-    security_group_ids = [yandex_vpc_security_group.ssh_sg.id]
   }
 
   metadata = {
